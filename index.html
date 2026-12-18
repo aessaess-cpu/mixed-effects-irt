@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>從 IRT 到 location-scale 模型</title>
+<meta name="claude:search" content="互動式統計模型講解頁：一步步從順序邏輯斯混合模型、2 參數 IRT、題目尺度，演變到 4 參數 mixed-effects location-scale 模型。每一步顯示公式並標出新增的項，拖動滑桿可看到潛在反應分布、類別反應曲線和五題問卷作答機率如何改變。類似試題反應理論（IRT）、等級反應模型的教學互動圖。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sofia+Sans+Condensed:wght@800&family=Instrument+Sans:wght@400;600&family=Noto+Sans+TC:wght@400;700;900&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#120d0b);--ink:light-dark(#111111,#f2ece8);--mute:light-dark(#5b5b58,#b3aaa5);--plane:light-dark(#ececea,#231b18);--line:light-dark(#d8d8d4,#3a2f2a);--acc:#ff4a1c;
+--c1:light-dark(#d2d2cd,#5a4a44);--c2:light-dark(#f4aa90,#8f4a33);--c3:light-dark(#ff7445,#c94a24);--c4:light-dark(#d9340b,#ff4a1c);--c5:light-dark(#6b1605,#ffb199);
+--t1:light-dark(#111,#fff);--t2:light-dark(#111,#fff);--t3:light-dark(#111,#fff);--t4:#fff;--t5:light-dark(#fff,#111)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Instrument Sans","Noto Sans TC",system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1,h2{font-family:"Sofia Sans Condensed","Noto Sans TC",sans-serif;font-weight:800;line-height:1.05;margin:0 0 .4em}
+h1{font-size:clamp(34px,5vw,52px)}
+h2{font-size:clamp(28px,3.6vw,40px)}
+h3{font-size:19px;margin:0 0 .3em;font-family:"Noto Sans TC",sans-serif;font-weight:900}
+p{margin:.4em 0;max-width:70ch}
+.lede{color:var(--mute);font-size:17px}
+.dark{background:#111;color:#f2ece8;--mute:#b3aaa5;--plane:#1f1f1f;--line:#3a3a3a}
+:root[data-theme=dark] .dark{background:#000}
+/* steps */
+.steps{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin:22px 0 18px}
+.steps button{font:inherit;text-align:start;border:0;background:var(--plane);color:var(--ink);padding:10px 12px;cursor:pointer;min-height:64px;border-radius:0}
+.steps button b{display:block;font-family:"Sofia Sans Condensed","Noto Sans TC",sans-serif;font-size:22px;line-height:1}
+.steps button span{font-size:13px;color:var(--mute);display:block;margin-top:4px;line-height:1.3}
+.steps button[aria-pressed=true]{background:var(--acc);color:#fff}
+.steps button[aria-pressed=true] span{color:#fff}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.stage{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:28px;align-items:start}
+.eq{background:var(--plane);padding:20px;overflow-x:auto;font-size:19px}
+.eq .sub{font-size:15px;color:var(--mute);margin-top:10px}
+.eq .k{margin:6px 0}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.chip{font-size:14px;padding:3px 10px;background:var(--plane)}
+.chip.new{background:var(--acc);color:#fff}
+.try{border-inline-start:4px solid var(--acc);padding:6px 0 6px 12px;margin-top:12px}
+.nav{display:flex;gap:8px;margin-top:14px}
+.nav button,.presets button{font:inherit;font-size:15px;min-height:44px;padding:0 16px;border:2px solid currentColor;background:transparent;color:inherit;cursor:pointer}
+.nav button:disabled{opacity:.35;cursor:default}
+/* explorer */
+.lab{display:grid;grid-template-columns:minmax(0,320px) minmax(0,1fr);gap:28px;align-items:start}
+.ctl{display:grid;gap:12px}
+.ctl label{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 8px;font-size:15px}
+.ctl label output{font-variant-numeric:tabular-nums;font-weight:600}
+.ctl input[type=range]{grid-column:1/-1;width:100%;height:28px;accent-color:var(--acc)}
+.ctl label.off{opacity:.38}
+.ctl .grp{font-size:13px;color:var(--mute);margin-top:6px;border-top:1px solid var(--line);padding-top:8px}
+select{font:inherit;font-size:16px;min-height:44px;padding:0 10px;background:var(--bg);color:var(--ink);border:2px solid var(--line);width:100%}
+.plots{display:grid;gap:18px}
+.plot h3{font-size:16px;margin-bottom:2px}
+.plot p{font-size:14px;color:var(--mute);margin:0 0 6px}
+svg{display:block;width:100%;overflow:visible}
+svg text{font:13px "Instrument Sans","Noto Sans TC",sans-serif;fill:currentColor}
+.bar{display:flex;height:34px;width:100%;overflow:hidden}
+.bar div{display:flex;align-items:center;justify-content:center;font-size:13px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden}
+.keyrow{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--mute);margin-top:6px}
+.keyrow i{display:inline-block;width:12px;height:12px;vertical-align:-1px;margin-inline-end:4px}
+/* dmq */
+.presets{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 20px}
+.presets button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+.items{display:grid;gap:12px}
+.item{display:grid;grid-template-columns:minmax(0,230px) minmax(0,1fr) 92px;gap:12px;align-items:center}
+.item .nm{font-size:15px;line-height:1.3}
+.item .nm small{display:block;color:var(--mute);font-size:13px}
+.item .st{font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums;line-height:1.35}
+.dmqctl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;max-width:640px}
+.dmqctl label{display:grid;grid-template-columns:minmax(0,1fr) auto;font-size:15px}
+.dmqctl input{grid-column:1/-1;width:100%;height:28px;accent-color:var(--acc)}
+/* counts */
+.cnt{display:grid;gap:10px;margin-top:16px}
+.cnt .r{display:grid;grid-template-columns:minmax(0,170px) minmax(0,1fr);gap:12px;align-items:center;font-size:15px}
+.cnt .b{height:28px;background:var(--plane);display:flex;align-items:center;padding-inline-start:8px;font-weight:600;font-variant-numeric:tabular-nums}
+.cnt .r.on .b{background:var(--acc);color:#fff}
+.cnt .r small{color:var(--mute);display:block;font-size:13px}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:32px}
+.note{font-size:13px;color:var(--mute)}
+@media(max-width:860px){.stage,.lab,.grid2{grid-template-columns:minmax(0,1fr)}.steps{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:600px){.item{grid-template-columns:minmax(0,1fr) 84px}.item .nm{grid-column:1/-1}.dmqctl{grid-template-columns:minmax(0,1fr)}.steps{grid-template-columns:repeat(2,minmax(0,1fr))}.eq{font-size:16px}}
+@media(prefers-reduced-motion:no-preference){.bar div{transition:width .15s}}
+</style>
+</head>
+<body>
+
+<section class="band">
+<div class="wrap">
+<h1>從 IRT 到 location-scale 模型</h1>
+<p class="lede">Hedeker 等人（2016）的模型是一步步加出來的：從只看「平均」的 IRT，到連「變異」也建模。點選下方每一步，紅色標出的就是這一步新加的項。</p>
+
+<div class="steps" id="steps"></div>
+
+<div class="stage">
+  <div>
+    <div class="eq">
+      <div class="k" id="eqMain"></div>
+      <div class="k" id="eqSig"></div>
+      <div class="sub" id="eqSub"></div>
+    </div>
+    <div class="chips" id="chips"></div>
+  </div>
+  <div>
+    <h3 id="stTitle"></h3>
+    <div id="stBody"></div>
+    <p class="try" id="stTry"></p>
+    <div class="nav"><button id="prev" type="button">上一步</button><button id="next" type="button">下一步</button></div>
+  </div>
+</div>
+</div>
+</section>
+
+<section class="band" style="background:var(--plane)">
+<div class="wrap">
+<h2>一題的作答是怎麼產生的</h2>
+<p class="lede">把順序作答想成潛在連續反應 y* 被閾值切成 5 段。分子決定分布的位置，分母決定分布的寬度。目前步驟沒有的參數會變灰。</p>
+<div class="lab" style="margin-top:18px">
+  <div class="ctl" id="ctl">
+    <label for="preset">載入 DMQ 題目的估計值（表 3）
+      <select id="preset" style="grid-column:1/-1"></select>
+    </label>
+    <div class="grp">受試者</div>
+    <label id="L-theta">location θᵢ<output id="o-theta"></output><input type="range" id="theta" min="-3" max="3" step="0.05"></label>
+    <label id="L-zeta">scale ζᵢ<output id="o-zeta"></output><input type="range" id="zeta" min="-2.5" max="2.5" step="0.05"></label>
+    <div class="grp">題目</div>
+    <label id="L-b">難度 βⱼ<output id="o-b"></output><input type="range" id="b" min="-1" max="5" step="0.05"></label>
+    <label id="L-ds">共用鑑別度 δ（只在第 1 步）<output id="o-ds"></output><input type="range" id="ds" min="0" max="3.5" step="0.05"></label>
+    <label id="L-d">鑑別度 δⱼ<output id="o-d"></output><input type="range" id="d" min="0" max="3.5" step="0.05"></label>
+    <label id="L-g">題目尺度 γⱼ<output id="o-g"></output><input type="range" id="g" min="-2" max="1.5" step="0.05"></label>
+    <label id="L-sw">共用尺度標準差 σ_ω（只在第 4 步）<output id="o-sw"></output><input type="range" id="sw" min="0" max="2" step="0.05"></label>
+    <label id="L-t">尺度鑑別度 τⱼ<output id="o-t"></output><input type="range" id="t" min="0" max="2" step="0.05"></label>
+  </div>
+  <div class="plots">
+    <div class="plot">
+      <h3>潛在反應分布：y* = βⱼ + δⱼθᵢ + σᵢⱼ εᵢⱼ</h3>
+      <p>面積落在哪一段，就是作答該類別的機率。虛線是共用閾值 α₁ = 0、α₂ = 1.5、α₃ = 2.6、α₄ = 4.5。</p>
+      <svg id="lat" height="230" aria-label="潛在反應分布與閾值"></svg>
+    </div>
+    <div class="plot">
+      <h3>此受試者作答各類別的機率</h3>
+      <div class="bar" id="bar"></div>
+      <div class="keyrow" id="key"></div>
+    </div>
+    <div class="plot">
+      <h3>類別反應曲線：P(Y = c) 隨 θ 變化</h3>
+      <p>直線是目前的 θᵢ。曲線越陡，題目越能區分受試者。</p>
+      <svg id="icc" height="230" aria-label="類別反應曲線"></svg>
+    </div>
+  </div>
+</div>
+<p class="note" style="margin-top:14px">閾值取自論文模擬研究的設定值（模擬參數是依 DMQ 實例訂的）；表 3 沒有列出閾值。表 3 的尺度欄是 exp(γⱼ)，這裡換回 γⱼ = ln 值。</p>
+</div>
+</section>
+
+<section class="band dark">
+<div class="wrap">
+<h2>同一個人，五題一起看</h2>
+<p class="lede">用 DMQ 社交分量表 5 題的估計值。到第 4、5 步再拖 ζᵢ：高 ζ 的人作答往 1 和 5 兩端跑，低 ζ 的人每題幾乎答一樣。前三步的模型做不出這種型態。</p>
+<div class="presets" id="who"></div>
+<div class="dmqctl">
+  <label for="theta2">location θᵢ<output id="o-theta2"></output><input type="range" id="theta2" min="-3" max="3" step="0.05"></label>
+  <label for="zeta2">scale ζᵢ<output id="o-zeta2"></output><input type="range" id="zeta2" min="-2.5" max="2.5" step="0.05"></label>
+</div>
+<p class="note" id="dmqStep" style="margin:10px 0 16px"></p>
+<div class="items" id="items"></div>
+<p class="note" style="margin-top:16px">右欄：期望分數 E[Y] 與作答的標準差 SD。論文估計 θ 與 ζ 的相關 ρ = 0.20（SE 0.099），也就是平均越高的人，作答變異也略大。</p>
+</div>
+</section>
+
+<section class="band">
+<div class="wrap grid2">
+<div>
+<h2>每一步多估多少參數</h2>
+<p class="lede">以 5 題、5 個類別為例。閾值有 4 個，但 α₁ 固定為 0，所以估 3 個。</p>
+<div class="cnt" id="cnt"></div>
+</div>
+<div>
+<h2>論文怎麼證明這些步驟值得</h2>
+<h3>DMQ 實例（N = 1025）</h3>
+<p>1 → 2 → 3 → 4 參數，概似比檢定每一步都顯著改善；4 參數對 3 參數 p &lt; .001。</p>
+<h3>模擬（500 人 × 4 題 × 1000 組）</h3>
+<p>資料來自 4 參數模型時：2 參數模型偏誤大、覆蓋率差。3 參數模型的難度和鑑別度還可以，但題目尺度 γ 的覆蓋率低、信賴區間過窄。所以要評估題目尺度，就必須放受試者尺度隨機效果。</p>
+<h3>反過來</h3>
+<p>資料若其實來自 2 或 3 參數模型，多出的參數多半估在 0 附近，概似比檢定的拒絕率約 0.05（0.049 與 0.033）。建議樣本至少 300 人。</p>
+<p class="note">符號依論文附錄 SAS 語法的參數名稱（alpha、beta、delta、gamma、tau、theta、zeta）；ω 是本頁用來表示未標準化的受試者尺度效果。</p>
+</div>
+</div>
+</section>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script>
+{
+const A=[0,1.5,2.6,4.5];
+const CAT=['幾乎從不','有時','一半時間','大部分時間','幾乎總是'];
+const ITEMS=[
+ {n:'1. 為了慶祝',e:'way to celebrate',b:2.780,d:1.046,g:0,t:0.302},
+ {n:'2. 朋友聚在一起都這樣',e:'what friends do together',b:1.778,d:1.929,g:Math.log(.490),t:0.981},
+ {n:'3. 為了社交',e:'to be sociable',b:2.040,d:1.830,g:Math.log(.322),t:1.112},
+ {n:'4. 特殊場合的習俗',e:'customary special occasions',b:1.642,d:1.469,g:Math.log(.840),t:0.930},
+ {n:'5. 讓聚會更愉快',e:'social gathering more enjoyable',b:2.291,d:2.326,g:Math.log(.277),t:1.053}];
+const R='\\textcolor{#ff4a1c}';
+const NUM='\\alpha_c-\\left(\\beta_j+';
+const STEPS=[
+ {k:'1 參數',s:'順序邏輯斯混合模型',
+  eq:`\\lambda_{ijc}=\\log\\frac{P_{ijc}}{1-P_{ijc}}=\\alpha_c-\\left(\\beta_j+\\delta\\,\\theta_i\\right)`,
+  sig:`\\sigma_{ij}=1`,
+  sub:'P_{ijc}=\\Pr(Y_{ij}\\le c\\mid\\theta_i),\\quad \\theta_i\\sim N(0,1),\\quad \\alpha_1=0',
+  ch:[['β_j 難度',1],['δ 共用負荷',1],['α_c 閾值',1],['θ_i location',1]],
+  t:'起點：比例勝算模型加一個受試者隨機效果',
+  b:['McCullagh（1980）的比例勝算模型，再加上受試者隨機效果 θᵢ。每題只有自己的難度 βⱼ，所有題目對 θᵢ 的負荷都一樣。','閾值 α_c 由所有題目共用；因為已經放了每題的 βⱼ，必須固定 α₁ = 0 才能識別。'],
+  y:'拖 θᵢ：整個潛在分布左右平移，作答跟著往高或低類別移動，但分布的寬度永遠不變。'},
+ {k:'2 參數',s:'等級反應 IRT',
+  eq:`\\lambda_{ijc}=\\alpha_c-\\left(\\beta_j+${R}{\\delta_j}\\,\\theta_i\\right)`,
+  sig:`\\sigma_{ij}=1`,
+  sub:'\\delta_j\\ \\text{可看成因素負荷量}',
+  ch:[['δ_j 鑑別度',2]],
+  t:'2 參數 IRT：每題有自己的鑑別度',
+  b:['δ 換成每題各自的 δⱼ。這就是 Samejima（1969）的等級反應模型，只是參數化方式不同：論文沒把 δ 乘法置中於 1，βⱼ 越大代表越常答高分。','δⱼ 越大，題目和 θᵢ 的關係越強，越能區分受試者。'],
+  y:'把 δⱼ 調大：下方類別反應曲線變陡，θ 稍微改變就跳到別的類別。'},
+ {k:'3 參數',s:'加題目尺度',
+  eq:`\\lambda_{ijc}=\\frac{${NUM}\\delta_j\\theta_i\\right)}{${R}{\\sqrt{\\exp(\\gamma_j)}}}`,
+  sig:`\\sigma_{ij}^2=\\sigma_{\\varepsilon j}^2=${R}{\\exp(\\gamma_j)}`,
+  sub:'\\gamma_1=0\\ \\ (\\text{第 1 題為參考題})',
+  ch:[['γ_j 題目尺度',2]],
+  t:'3 參數：讓每題的組內變異不同',
+  b:['Skrondal 與 Rabe-Hesketh（2004）的做法：分子除以 σ_εj，形式來自異質變異迴歸。指數函數確保變異是正的；第 1 題當參考題。','γⱼ 越大，題目的誤差變異越大，代表這題對「分子那個 2 參數模型」配適越差。因為閾值 α_c 是各題共用的，題目尺度才能和難度、鑑別度分開估計。'],
+  y:'把 γⱼ 調大：潛在分布變寬，類別曲線變平緩；同一個人答這題變得比較「隨機」。'},
+ {k:'+ 受試者尺度',s:'隨機尺度效果',
+  eq:`\\lambda_{ijc}=\\frac{${NUM}\\delta_j\\theta_i\\right)}{\\sqrt{\\exp(\\gamma_j+${R}{\\omega_i})}}`,
+  sig:`\\omega_i\\sim N(0,\\sigma_\\omega^2),\\quad \\omega_i=\\sigma_\\omega\\,${R}{\\zeta_i}`,
+  sub:'(\\theta_i,\\zeta_i)\\ \\text{皆為標準常態},\\quad \\operatorname{Corr}(\\theta_i,\\zeta_i)=\\rho',
+  ch:[['ζ_i scale 隨機效果',2],['σ_ω',2],['ρ 相關',2]],
+  t:'讓誤差變異也因人而異',
+  b:['Hedeker 等（2009）的延伸：在變異式加入受試者隨機效果 ωᵢ，等於每個人的組內變異有一個 log-normal 的倍數。在控制題目配適後，它代表這個人對 2 參數模型配適得好不好。','標準化成 ωᵢ = σ_ω ζᵢ 之後，θᵢ（平均）和 ζᵢ（變異）是兩個可相關的標準常態隨機效果。'],
+  y:'拖 ζᵢ：正值讓分布變寬，機率流向 1 和 5（極端作答）；負值讓分布變窄，集中在一兩個類別（每題答一樣）。'},
+ {k:'4 參數',s:'location-scale（式 7）',
+  eq:`\\lambda_{ijc}=\\frac{${NUM}\\delta_j\\theta_i\\right)}{\\sqrt{\\exp(\\gamma_j+${R}{\\tau_j}\\,\\zeta_i)}}`,
+  sig:`\\sigma_{ij}^2=\\exp(\\gamma_j+${R}{\\tau_j}\\zeta_i)`,
+  sub:'\\text{題目：}\\beta_j,\\ \\delta_j,\\ \\gamma_j,\\ \\tau_j\\quad\\text{受試者：}\\theta_i,\\ \\zeta_i',
+  ch:[['τ_j 尺度鑑別度',2]],
+  t:'4 參數 location-scale 模型',
+  b:['共用的 σ_ω 換成每題各自的 τⱼ。就像 δⱼ 是題目對 θᵢ 的負荷，τⱼ 是題目對 ζᵢ 的負荷，代表這題多能區分「作答變異大小不同」的人。','DMQ 實例中，第 1 題「為了慶祝」τ 只有 0.30，對 scale 幾乎沒有鑑別力；它的鑑別度也最低、配適最差，是最弱的一題。第 5 題難度中等、鑑別度高、誤差變異小，最有用。'],
+  y:'到下方五題面板拖 ζᵢ：第 1 題幾乎不受影響，其他題會明顯往兩端或中間收斂。'}];
+const COUNTS=[[9,'β 5 + α 3 + δ 1'],[13,'β 5 + δ 5 + α 3'],[17,'再加 γ 4（第 1 題為參考）'],[19,'再加 σ_ω 1 + ρ 1'],[23,'σ_ω 換成 τ 5']];
+const WHO=[['極端作答者',0.9,1.8],['一般作答者',0.2,0],['一致作答者',0.2,-1.2]];
+
+const $=i=>document.getElementById(i);
+let S={step:0,theta:0.5,zeta:1.2,b:ITEMS[4].b,d:ITEMS[4].d,g:ITEMS[4].g,t:ITEMS[4].t,ds:1.6,sw:0.9,item:4};
+
+const sigma=(st,g,t,ds)=>{const ge=st>=2?g:0;const r=st==3?S.sw*S.zeta:st==4?t*S.zeta:0;return Math.sqrt(Math.exp(ge+r))};
+const probs=(loc,s)=>{const c=A.map(a=>1/(1+Math.exp(-(a-loc)/s)));return [c[0],c[1]-c[0],c[2]-c[1],c[3]-c[2],1-c[3]]};
+const cur=()=>{const d=S.step==0?S.ds:S.d;return {loc:S.b+d*S.theta,d,s:sigma(S.step,S.g,S.t)}};
+const tex=(el,s)=>{try{katex.render(s,el,{displayMode:true,throwOnError:false})}catch(e){el.textContent=s}};
+const f2=x=>(x<0?'−':'')+Math.abs(x).toFixed(2);
+
+$('steps').innerHTML=STEPS.map((s,i)=>`<button type="button" data-i="${i}" id="st${i}"><b>${s.k}</b><span>${s.s}</span></button>`).join('');
+$('preset').innerHTML=ITEMS.map((it,i)=>`<option value="${i}">${it.n}</option>`).join('');
+$('key').innerHTML=CAT.map((c,i)=>`<span><i style="background:var(--c${i+1})"></i>${i+1} ${c}</span>`).join('');
+$('who').innerHTML=WHO.map((w,i)=>`<button type="button" data-w="${i}">${w[0]}（θ = ${w[1]}，ζ = ${w[2]}）</button>`).join('');
+
+const segs=p=>p.map((v,i)=>`<div style="width:${(v*100).toFixed(2)}%;background:var(--c${i+1});color:var(--t${i+1})">${v>0.07?Math.round(v*100)+'%':''}</div>`).join('');
+
+function drawLat(){
+  const svg=$('lat'),W=svg.clientWidth||600,H=230,pl=8,pr=8,pt=26,pb=44,x0=-6,x1=10;
+  const {loc,s}=cur(),X=x=>pl+(x-x0)/(x1-x0)*(W-pl-pr),pk=1/(4*s),ym=Math.max(0.3,pk*1.08),Y=y=>H-pb-y/ym*(H-pt-pb);
+  const pdf=x=>{const z=(x-loc)/s,e=Math.exp(-Math.abs(z));return e/(s*(1+e)**2)};
+  const bd=[x0,...A,x1];let o='';
+  for(let c=0;c<5;c++){const a=bd[c],b=bd[c+1];let d=`M${X(a)},${Y(0)}`;for(let k=0;k<=80;k++){const x=a+(b-a)*k/80;d+=`L${X(x).toFixed(1)},${Y(pdf(x)).toFixed(1)}`}o+=`<path d="${d}L${X(b)},${Y(0)}Z" fill="var(--c${c+1})"/>`;
+    const mx=(a+b)/2;o+=`<text x="${X(mx)}" y="${H-pb+18}" text-anchor="middle" font-weight="600">${c+1}</text>`}
+  let d='';for(let k=0;k<=320;k++){const x=x0+(x1-x0)*k/320;d+=(k?'L':'M')+X(x).toFixed(1)+','+Y(pdf(x)).toFixed(1)}
+  o+=`<path d="${d}" fill="none" stroke="currentColor" stroke-width="1.6"/>`;
+  o+=`<line x1="${pl}" x2="${W-pr}" y1="${Y(0)}" y2="${Y(0)}" stroke="currentColor" stroke-width="1"/>`;
+  A.forEach((a,i)=>{o+=`<line x1="${X(a)}" x2="${X(a)}" y1="${pt-4}" y2="${Y(0)}" stroke="currentColor" stroke-dasharray="4 4" opacity=".7"/><text x="${X(a)}" y="${pt-10}" text-anchor="middle">α${'₁₂₃₄'[i]}</text>`});
+  const lx=Math.min(Math.max(X(loc),40),W-40);
+  o+=`<path d="M${X(Math.min(Math.max(loc,x0),x1))},${Y(0)+2}l-6,9h12z" fill="var(--acc)"/><text x="${lx}" y="${H-4}" text-anchor="middle" fill="var(--acc)" style="fill:var(--acc)">位置 ${f2(loc)}　寬度 σ = ${s.toFixed(2)}</text>`;
+  svg.innerHTML=o;
+}
+function drawIcc(){
+  const svg=$('icc'),W=svg.clientWidth||600,H=230,pl=34,pr=10,pt=12,pb=30;
+  const X=t=>pl+(t+3)/6*(W-pl-pr),Y=p=>pt+(1-p)*(H-pt-pb);
+  const d=S.step==0?S.ds:S.d,s=sigma(S.step,S.g,S.t);let o='';
+  [0,.5,1].forEach(p=>{o+=`<line x1="${pl}" x2="${W-pr}" y1="${Y(p)}" y2="${Y(p)}" stroke="var(--line)"/><text x="${pl-6}" y="${Y(p)+4}" text-anchor="end">${p}</text>`});
+  [-3,-2,-1,0,1,2,3].forEach(t=>{o+=`<text x="${X(t)}" y="${H-10}" text-anchor="middle">${t}</text>`});
+  const pts=[];for(let k=0;k<=150;k++){const t=-3+6*k/150;pts.push([t,probs(S.b+d*t,s)])}
+  for(let c=0;c<5;c++){let p='',bi=0;pts.forEach(([t,pr],k)=>{p+=(k?'L':'M')+X(t).toFixed(1)+','+Y(pr[c]).toFixed(1);if(pr[c]>pts[bi][1][c])bi=k});
+    o+=`<path d="${p}" fill="none" stroke="var(--c${c+1})" stroke-width="3"/>`;
+    const [bt,bp]=pts[bi],lx=Math.min(Math.max(X(bt),pl+10),W-pr-10),ly=Math.max(Y(bp[c])-8,pt+10);
+    o+=`<text x="${lx}" y="${ly}" text-anchor="middle" font-weight="700">${c+1}</text>`}
+  o+=`<line x1="${X(S.theta)}" x2="${X(S.theta)}" y1="${pt}" y2="${H-pb}" stroke="var(--acc)" stroke-width="2"/><text x="${W-pr}" y="${H-pb-6}" text-anchor="end">θ</text>`;
+  svg.innerHTML=o;
+}
+function drawItems(){
+  const st=S.step;
+  $('items').innerHTML=ITEMS.map(it=>{const d=st==0?S.ds:it.d,s=sigma(st,it.g,it.t),p=probs(it.b+d*S.theta,s);
+    const m=p.reduce((a,v,i)=>a+v*(i+1),0),sd=Math.sqrt(p.reduce((a,v,i)=>a+v*(i+1-m)**2,0));
+    return `<div class="item"><div class="nm">${it.n}<small>${it.e}</small></div><div class="bar">${segs(p)}</div><div class="st">E ${m.toFixed(2)}<br>SD ${sd.toFixed(2)}</div></div>`}).join('');
+  $('dmqStep').textContent=`目前步驟：${STEPS[st].k}（${STEPS[st].s}）。`+(st<3?'這一步還沒有 ζᵢ，拖它不會有變化；請到上方切換到第 4 或第 5 步。':st==3?'所有題目共用 σ_ω，ζᵢ 對每題的影響一樣大。':'每題用自己的 τⱼ，ζᵢ 對每題的影響不同。');
+}
+function render(){
+  const st=STEPS[S.step];
+  STEPS.forEach((_,i)=>$('st'+i).setAttribute('aria-pressed',i==S.step));
+  tex($('eqMain'),st.eq);tex($('eqSig'),st.sig);tex($('eqSub'),st.sub);
+  $('chips').innerHTML=st.ch.map(c=>`<span class="chip${S.step==0||c[1]==2?' new':''}">${S.step==0?'':'新增 '}${c[0]}</span>`).join('');
+  $('stTitle').textContent=st.t;$('stBody').innerHTML=st.b.map(x=>`<p>${x}</p>`).join('');$('stTry').textContent='試試看：'+st.y;
+  $('prev').disabled=S.step==0;$('next').disabled=S.step==4;
+  const on={theta:1,b:1,ds:S.step==0,d:S.step>0,g:S.step>=2,zeta:S.step>=3,sw:S.step==3,t:S.step==4};
+  for(const k in on){$(k).value=S[k];$(k).disabled=!on[k];$('L-'+k).classList.toggle('off',!on[k]);$('o-'+k).textContent=f2(+S[k])}
+  $('preset').value=S.item;
+  $('theta2').value=S.theta;$('zeta2').value=S.zeta;$('o-theta2').textContent=f2(S.theta);$('o-zeta2').textContent=f2(S.zeta);
+  document.querySelectorAll('#who button').forEach(b=>{const w=WHO[b.dataset.w];b.setAttribute('aria-pressed',w[1]==S.theta&&w[2]==S.zeta)});
+  document.querySelectorAll('#cnt .r').forEach((r,i)=>r.classList.toggle('on',i==S.step));
+  const {s}=cur();$('bar').innerHTML=segs(probs(cur().loc,s));
+  drawLat();drawIcc();drawItems();
+}
+$('cnt').innerHTML=COUNTS.map((c,i)=>`<div class="r"><div>${STEPS[i].k}<small>${c[1]}</small></div><div><div class="b" style="width:${c[0]/23*100}%">${c[0]}</div></div></div>`).join('');
+
+$('steps').addEventListener('click',e=>{const b=e.target.closest('button');if(b){S.step=+b.dataset.i;render()}});
+$('prev').addEventListener('click',()=>{if(S.step>0){S.step--;render()}});
+$('next').addEventListener('click',()=>{if(S.step<4){S.step++;render()}});
+['theta','zeta','b','ds','d','g','sw','t'].forEach(k=>$(k).addEventListener('input',e=>{S[k]=+e.target.value;render()}));
+$('theta2').addEventListener('input',e=>{S.theta=+e.target.value;render()});
+$('zeta2').addEventListener('input',e=>{S.zeta=+e.target.value;render()});
+$('preset').addEventListener('change',e=>{const i=+e.target.value,it=ITEMS[i];Object.assign(S,{item:i,b:it.b,d:it.d,g:it.g,t:it.t});render()});
+$('who').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const w=WHO[b.dataset.w];S.theta=w[1];S.zeta=w[2];if(S.step<3)S.step=4;render()});
+
+const ro=new ResizeObserver(()=>{drawLat();drawIcc()});ro.observe($('lat'));ro.observe($('icc'));
+const start=d=>{if(d&&typeof d.step=='number')Object.assign(S,d);render()};
+window.claude?.hot?.snapshot?.(()=>S);
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
